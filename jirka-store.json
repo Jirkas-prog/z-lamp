@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "z-lamp",
+      "name": "Z-Lamp",
+      "category": "esp32",
+      "description": "Koordinátor Zigbee světel, brána Wi-Fi/BLE a klient pro Android. Verze koordinátoru je 2.7.1, brány Wi-Fi/BLE 2.10.4.",
+      "version": "2.7.1",
+      "kind": "link",
+      "repository": "https://github.com/Jirkas-prog/z-lamp",
+      "installUrl": "https://github.com/Jirkas-prog/z-lamp#sestaven%C3%AD-a-nastaven%C3%AD",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp/preview.jpg"
+    },
+    {
+      "id": "z-lamp-android",
+      "name": "Z-Lamp pro Android",
+      "category": "android",
+      "description": "Mobilní ovládání Zigbee světel přes bránu Z-Lamp. Zdrojový kód klienta v Kotlinu pro Android 8 a novější. Hotové APK není součástí projektu.",
+      "version": "1.6.1",
+      "kind": "link",
+      "repository": "https://github.com/Jirkas-prog/z-lamp",
+      "installUrl": "https://github.com/Jirkas-prog/z-lamp/tree/main/android",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp-android/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp-android/preview.jpg"
+    }
+  ]
+}

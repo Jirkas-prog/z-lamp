@@ -1,0 +1,11 @@
+z-lamp/preview.jpg — Rozhraní s ukázkovými daty.
+https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/z-lamp.webp
+
+z-lamp/icon.png — ESP32 symbol from https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/esp.svg
+
+z-lamp/icon.png — Z-Lamp mark from android/app/src/main/res/drawable/ic_lamp.xml in this repository.
+
+z-lamp-android/preview.jpg — Ilustrační náhled.
+https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/lamp-android.webp
+
+z-lamp-android/icon.png — Z-Lamp mark from android/app/src/main/res/drawable/ic_lamp.xml in this repository.
