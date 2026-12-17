@@ -2,12 +2,20 @@ param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$Jdk = $env:JAVA_HOME,
     [string]$Gradle = '',
-    [string]$Stage = 'C:\Espressif\lamp-builds\94A74550A775-android',
+    [string]$Stage = '',
+    [string]$SigningDirectory = '',
+    [switch]$NewSigningKey,
     [switch]$Release,
     [string[]]$Tasks = @('testDebugUnitTest', 'lintDebug', 'assembleDebug')
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
+if (!$Stage) {
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try { $stageId = [BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($projectRoot))).Replace('-','').Substring(0,12) }
+    finally { $hasher.Dispose() }
+    $Stage = Join-Path $env:TEMP "zlamp-android-$stageId"
+}
 if (!$Sdk -or !(Test-Path "$Sdk\platforms\android-35\android.jar")) { throw 'Provide -Sdk with Android SDK platform 35.' }
 if (!$Jdk -or !(Test-Path "$Jdk\bin\java.exe")) { throw 'Provide -Jdk with JDK 17.' }
 if (!$Gradle) { $Gradle = (Get-Command gradle.bat -ErrorAction Stop).Source }
@@ -19,9 +27,10 @@ $env:JAVA_HOME = $Jdk
 $env:ANDROID_HOME = $Sdk
 $env:PATH = "$Jdk\bin;$env:PATH"
 if ($Release) {
-    $keyDirectory = Join-Path $projectRoot '.cache\android-signing'
+    $keyDirectory = if ($SigningDirectory) { [IO.Path]::GetFullPath($SigningDirectory) } else { Join-Path $projectRoot '.cache\android-signing' }
     $keyFile = Join-Path $keyDirectory 'zlamp.p12'
     $keyConfig = Join-Path $keyDirectory 'signing.json'
+    if (!(Test-Path -LiteralPath $keyFile) -and !$NewSigningKey) { throw 'Existing signing key required. Restore your original key, provide -SigningDirectory, or explicitly use -NewSigningKey for a new installation identity.' }
     New-Item -ItemType Directory -Force -Path $keyDirectory | Out-Null
     if (!(Test-Path -LiteralPath $keyConfig)) {
         if (Test-Path -LiteralPath $keyFile) { throw 'Signing key exists but password file is missing. Restore signing.json; do not replace the key.' }

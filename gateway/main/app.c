@@ -588,6 +588,7 @@ static void maintenance(void *unused)
             if (err==ESP_OK) err=nvs_set_blob(nvs,"scenes_v1",&app.scenes,sizeof(app.scenes));
             if (err==ESP_OK) err=nvs_set_str(nvs,"alias",app.alias);
             if (err==ESP_OK) err=nvs_set_str(nvs,"screen_name",app.display_name);
+            if (err==ESP_OK) err=nvs_set_str(nvs,"screen_lang",app.display_language);
             if (err==ESP_OK) err=nvs_commit(nvs);
             if (err==ESP_OK) app.dirty_ms=0;
             else snprintf(app.error,sizeof(app.error),"NVS: %s",esp_err_to_name(err));
@@ -658,6 +659,12 @@ void app_main(void)
     n=sizeof(app.display_name); err=nvs_get_str(nvs,"screen_name",app.display_name,&n);
     if (err==ESP_ERR_NVS_NOT_FOUND) snprintf(app.display_name,sizeof(app.display_name),"Displej / lampička");
     else ESP_ERROR_CHECK(err);
+    n=sizeof(app.display_language); err=nvs_get_str(nvs,"screen_lang",app.display_language,&n);
+    if (err==ESP_ERR_NVS_NOT_FOUND) snprintf(app.display_language,sizeof(app.display_language),"cs");
+    else ESP_ERROR_CHECK(err);
+    if (strcmp(app.display_language,"cs") && strcmp(app.display_language,"en")) {
+        ESP_LOGE(TAG,"Invalid display language; preserve NVS before repairing"); abort();
+    }
     app.ir_learn_key=-1;
     n=sizeof(app.scenes);err=nvs_get_blob(nvs,"scenes_v1",&app.scenes,&n);
     if(err==ESP_ERR_NVS_NOT_FOUND) { scenes_default(&app.scenes);app_changed(); }

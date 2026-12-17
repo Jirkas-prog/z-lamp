@@ -41,7 +41,7 @@ class BleClient(private val context: Context) {
     private var connectionGeneration = 0
     private var closed = false
     var ready = false; private set
-    var status = "Nepřipojeno"; private set
+    var status = tr(R.string.ui_047); private set
     var info = JSONObject(); private set
     var onStatus: ((String) -> Unit)? = null
     var onReady: (() -> Unit)? = null
@@ -53,9 +53,9 @@ class BleClient(private val context: Context) {
     var connectionAddress = ""; private set
     private var automatic = false
     private var rssiPending = false
-    private val rssiTimeout = Runnable { if (rssiPending) fail("Měření signálu vypršelo; obnovuji spojení.") }
+    private val rssiTimeout = Runnable { if (rssiPending) fail(tr(R.string.ui_048)) }
     val savedAddress: String get() = prefs.getString("address", "") ?: ""
-    val savedName: String get() = prefs.getString("name", "Z-lamp") ?: "Z-lamp"
+    val savedName: String get() = prefs.getString("name", tr(R.string.ui_121)) ?: tr(R.string.ui_121)
     val available get() = adapter != null
     val bluetoothEnabled get() = adapter?.isEnabled == true
     val scanning get() = scan != null
@@ -70,7 +70,7 @@ class BleClient(private val context: Context) {
     }
     private fun disarm() { timer?.let(handler::removeCallbacks); timer = null }
     private fun run(g: BluetoothGatt, body: () -> Unit) {
-        handler.post { if (!closed && gatt === g) try { body() } catch (e: Exception) { fail(e.message ?: "Chyba Bluetooth.") } }
+        handler.post { if (!closed && gatt === g) try { body() } catch (e: Exception) { fail(e.message ?: tr(R.string.ui_514)) } }
     }
     private val bondReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
@@ -82,9 +82,9 @@ class BleClient(private val context: Context) {
                 // The event carries its own state; the BluetoothDevice cache can lag it.
                 when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)) {
                     BluetoothDevice.BOND_BONDED -> bonded(device)
-                    BluetoothDevice.BOND_NONE -> fail("Párování se nezdařilo. Vyber lampu znovu a přijmi případné potvrzení Androidu.")
+                    BluetoothDevice.BOND_NONE -> fail(tr(R.string.ui_049))
                 }
-            } catch (_: SecurityException) { fail("Povol Bluetooth v nastavení aplikace.") }
+            } catch (_: SecurityException) { fail(tr(R.string.ui_023)) }
         }
     }
     private val bondCheck = object : Runnable {
@@ -94,7 +94,7 @@ class BleClient(private val context: Context) {
             try {
                 if (device.bondState == BluetoothDevice.BOND_BONDED) bonded(device)
                 else handler.postDelayed(this, 1000)
-            } catch (_: SecurityException) { fail("Povol Bluetooth v nastavení aplikace.") }
+            } catch (_: SecurityException) { fail(tr(R.string.ui_023)) }
         }
     }
     init {
@@ -104,21 +104,21 @@ class BleClient(private val context: Context) {
     }
     fun scan(found: (BluetoothDevice, String, Int) -> Unit) {
         stopScan()
-        if (!bluetoothEnabled) { message("Zapni Bluetooth v telefonu."); return }
+        if (!bluetoothEnabled) { message(tr(R.string.ui_539)); return }
         val scanner = adapter?.bluetoothLeScanner ?: return
         val callback = object : ScanCallback() {
             override fun onScanResult(type: Int, result: ScanResult) {
                 handler.post { if (scan === this) try {
-                    found(result.device, result.scanRecord?.deviceName ?: result.device.name ?: "Z-lamp", result.rssi)
-                } catch (_: SecurityException) { stopScan(); message("Povol Bluetooth v nastavení aplikace.") } }
+                    found(result.device, result.scanRecord?.deviceName ?: result.device.name ?: tr(R.string.ui_121), result.rssi)
+                } catch (_: SecurityException) { stopScan(); message(tr(R.string.ui_023)) } }
             }
-            override fun onScanFailed(code: Int) { handler.post { if (scan === this) { stopScan(); message("Hledání selhalo ($code). Počkej chvíli a zkus znovu.") } } }
+            override fun onScanFailed(code: Int) { handler.post { if (scan === this) { stopScan(); message(tr(R.string.ui_050, code)) } } }
         }
         scan = callback
         scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()),
             ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
-        scanTimer = Runnable { stopScan(); if (!ready) message("Hledání dokončeno. Vyber lampu, nebo hledej znovu.") }.also { handler.postDelayed(it, 12000) }
-        message("Hledám lampy v okolí…")
+        scanTimer = Runnable { stopScan(); if (!ready) message(tr(R.string.ui_051)) }.also { handler.postDelayed(it, 12000) }
+        message(tr(R.string.ui_052))
     }
     fun stopScan() {
         scanTimer?.let(handler::removeCallbacks); scanTimer = null
@@ -130,15 +130,15 @@ class BleClient(private val context: Context) {
     } catch (_: Exception) { false }
     fun connect(address: String, autoConnect: Boolean = false) {
         if (address == connectionAddress && (ready || connecting)) return
-        disconnect("Připojuji…")
+        disconnect(tr(R.string.ui_053))
         automatic = autoConnect; connectionAddress = address
-        if (!bluetoothEnabled) { message("Zapni Bluetooth v telefonu."); return }
+        if (!bluetoothEnabled) { message(tr(R.string.ui_539)); return }
         try {
             val device = adapter!!.getRemoteDevice(address)
             // Explicit selection always connects; the gateway starts Just Works bonding.
-            if (automatic && device.bondState != BluetoothDevice.BOND_BONDED) fail("Nejdřív lampu znovu spáruj v aplikaci.")
+            if (automatic && device.bondState != BluetoothDevice.BOND_BONDED) fail(tr(R.string.ui_054))
             else openGatt(device)
-        } catch (e: Exception) { fail(e.message ?: "Nelze připojit Bluetooth.") }
+        } catch (e: Exception) { fail(e.message ?: tr(R.string.ui_055)) }
     }
     private fun bonded(device: BluetoothDevice) {
         bondingDevice = null; handler.removeCallbacks(bondCheck); disarm()
@@ -146,39 +146,39 @@ class BleClient(private val context: Context) {
         if (active == null) openGatt(device) else negotiate(active)
     }
     private fun openGatt(device: BluetoothDevice) {
-        phase = "connect"; message(if (automatic) "Čekám na uloženou lampu v dosahu…" else "Připojuji lampu…")
+        phase = "connect"; message(if (automatic) tr(R.string.ui_056) else tr(R.string.ui_057))
         gatt = device.connectGatt(context, automatic, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
-        if (gatt == null) fail("Telefon nemohl otevřít BLE spojení.")
-        else if (!automatic) arm(20000, "Lampa neodpovídá. Ověř její napájení a zkus připojení znovu.")
+        if (gatt == null) fail(tr(R.string.ui_058))
+        else if (!automatic) arm(20000, tr(R.string.ui_059))
     }
     private fun negotiate(g: BluetoothGatt) {
         if (phase != "connect" && phase != "bond") return
-        phase = "mtu"; message("Nastavuji zabezpečené spojení…")
-        arm(12000, "Nastavení Bluetooth vypršelo. Připoj lampu znovu.")
+        phase = "mtu"; message(tr(R.string.ui_060))
+        arm(12000, tr(R.string.ui_061))
         if (!g.requestMtu(247)) discover(g)
     }
     private fun discover(g: BluetoothGatt) {
-        phase = "services"; arm(12000, "Lampa neposkytla ovládací službu.")
-        if (!g.discoverServices()) fail("Nelze načíst služby lampy.")
+        phase = "services"; arm(12000, tr(R.string.ui_062))
+        if (!g.discoverServices()) fail(tr(R.string.ui_063))
     }
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, code: Int, state: Int) = run(g) {
             if (code != BluetoothGatt.GATT_SUCCESS || state == BluetoothProfile.STATE_DISCONNECTED) {
                 // Keep Android's native autoConnect registration when the peer leaves range.
                 if (automatic && phase != "bond" && code in listOf(0, 8, 19, 22, 62) && isBonded(g.device.address)) {
-                    resetLink("Spojení přerušeno ($code) · čekám na návrat lampy…", keepGatt = true)
+                    resetLink(tr(R.string.ui_064, code), keepGatt = true)
                     return@run
                 }
-                val stage = when (phase) { "connect" -> "připojování"; "bond" -> "párování"; "ready" -> "ovládání"; else -> "nastavování spojení" }
-                fail("Spojení přerušeno při $stage${if (code != 0) " ($code)" else ""}. Neodeslané změny byly zrušeny; po připojení se načte stav.")
+                val stage = when (phase) { "connect" -> tr(R.string.ui_065); "bond" -> tr(R.string.ui_066); "ready" -> tr(R.string.ui_067); else -> tr(R.string.ui_068) }
+                fail(tr(R.string.ui_069, stage, if (code != 0) " ($code)" else ""))
             } else if (state == BluetoothProfile.STATE_CONNECTED) {
                 if (phase != "connect") return@run
                 if (g.device.bondState == BluetoothDevice.BOND_BONDED) negotiate(g)
-                else if (automatic) fail("Obnov párování lampy v aplikaci.")
+                else if (automatic) fail(tr(R.string.ui_038))
                 else {
                     bondingDevice = g.device; phase = "bond"
-                    message("Páruji bez PINu… Pokud Android zobrazí potvrzení, přijmi ho.")
-                    arm(30000, "Párování se nedokončilo. Vyber lampu znovu; zkontroluj i oznámení Androidu.")
+                    message(tr(R.string.ui_070))
+                    arm(30000, tr(R.string.ui_071))
                     handler.postDelayed(bondCheck, 1000)
                 }
             }
@@ -194,35 +194,35 @@ class BleClient(private val context: Context) {
         }
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) = run(g) {
             if (phase != "services") return@run
-            require(status == BluetoothGatt.GATT_SUCCESS) { "Načtení služeb selhalo ($status)." }
-            val service = g.getService(SERVICE) ?: error("Tato lampa nemá firmware Wi-Fi + BLE 2.8.0.")
-            rx = service.getCharacteristic(RX) ?: error("Chybí ovládací kanál.")
-            val tx = service.getCharacteristic(TX) ?: error("Chybí odpovědi lampy.")
+            require(status == BluetoothGatt.GATT_SUCCESS) { tr(R.string.ui_072, status) }
+            val service = g.getService(SERVICE) ?: error(tr(R.string.ui_073))
+            rx = service.getCharacteristic(RX) ?: error(tr(R.string.ui_074))
+            val tx = service.getCharacteristic(TX) ?: error(tr(R.string.ui_075))
             require(rx!!.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0 && tx.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0)
-            val descriptor = tx.getDescriptor(CCCD) ?: error("Chybí odběr odpovědí.")
-            require(g.setCharacteristicNotification(tx, true)) { "Nelze zapnout odpovědi." }
-            phase = "subscribe"; arm(12000, "Lampa nepotvrdila odběr odpovědí.")
+            val descriptor = tx.getDescriptor(CCCD) ?: error(tr(R.string.ui_076))
+            require(g.setCharacteristicNotification(tx, true)) { tr(R.string.ui_077) }
+            phase = "subscribe"; arm(12000, tr(R.string.ui_078))
             val ok = if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_INDICATION_VALUE) == BluetoothStatusCodes.SUCCESS
                 else { descriptor.value = BluetoothGattDescriptor.ENABLE_INDICATION_VALUE; g.writeDescriptor(descriptor) }
-            require(ok) { "Nelze nastavit odpovědi lampy." }
+            require(ok) { tr(R.string.ui_079) }
         }
         override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) = run(g) {
             if (phase != "subscribe" || descriptor.uuid != CCCD) return@run
-            require(status == BluetoothGatt.GATT_SUCCESS) { "Párování nebo odběr odpovědí selhal ($status)." }
+            require(status == BluetoothGatt.GATT_SUCCESS) { tr(R.string.ui_080, status) }
             disarm(); phase = "info"
             enqueue("get_info", JSONObject()) { result ->
                 result.onSuccess { data ->
                     if (gatt !== g) return@onSuccess
-                    if (data.optInt("v") != 1 || data.optInt("maxMessage") != Wire.MAX) { fail("Nepodporovaná verze protokolu lampy."); return@onSuccess }
+                    if (data.optInt("v") != 1 || data.optInt("maxMessage") != Wire.MAX) { fail(tr(R.string.ui_081)); return@onSuccess }
                     info = data; phase = "ready"; ready = true
-                    prefs.edit().putString("address", g.device.address).putString("name", data.optString("alias", "Z-lamp")).apply()
-                    message("Připojeno · ${data.optString("alias")} · BLE"); onLink?.invoke(true); onReady?.invoke()
-                }.onFailure { if (gatt === g && phase == "info") fail(it.message ?: "Chyba protokolu.") }
+                    prefs.edit().putString("address", g.device.address).putString("name", data.optString("alias", tr(R.string.ui_121))).apply()
+                    message(tr(R.string.ui_082, data.optString("alias"))); onLink?.invoke(true); onReady?.invoke()
+                }.onFailure { if (gatt === g && phase == "info") fail(it.message ?: tr(R.string.ui_515)) }
             }
         }
         override fun onCharacteristicWrite(g: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) = run(g) {
             if (characteristic.uuid != RX || current == null) return@run
-            require(status == BluetoothGatt.GATT_SUCCESS) { "Lampa odmítla zápis ($status). Výsledek příkazu není známý; znovu se připoj." }
+            require(status == BluetoothGatt.GATT_SUCCESS) { tr(R.string.ui_083, status) }
             writeIndex++
             if (writeIndex < frames.size) writeFrame(g)
             else earlyReply?.let(::complete)
@@ -238,24 +238,24 @@ class BleClient(private val context: Context) {
         if (phase != "info" && phase != "ready") return@run
         val text = receiver.feed(bytes, SystemClock.elapsedRealtime()) ?: return@run
         val response = JSONObject(text)
-        require(response.optInt("v") == 1) { "Neznámá BLE odpověď." }
+        require(response.optInt("v") == 1) { tr(R.string.ui_084) }
         if (response.optString("event") == "changed") { if (ready) onChanged?.invoke(); return@run }
-        require(current != null && response.optInt("id") == sequence && response.has("ok")) { "Odpověď nepatří aktuálnímu příkazu." }
+        require(current != null && response.optInt("id") == sequence && response.has("ok")) { tr(R.string.ui_085) }
         if (writeIndex < frames.size) earlyReply = response else complete(response)
     }
     fun request(op: String, args: JSONObject = JSONObject(), reply: (Result<JSONObject>) -> Unit) {
-        if (!ready) { reply(Result.failure(IllegalStateException("Lampa není připojená."))); return }
+        if (!ready) { reply(Result.failure(IllegalStateException(tr(R.string.ui_086)))); return }
         // Starting/stopping a scene supersedes slider changes still waiting to be sent.
         if (op == "scene/run" || op == "scene/stop") queue.discardControls()
         enqueue(op, args, reply)
     }
     private fun enqueue(op: String, args: JSONObject, reply: (Result<JSONObject>) -> Unit) {
-        if (!queue.add(op, args, reply)) reply(Result.failure(IllegalStateException("Příliš mnoho požadavků. Počkej na dokončení.")))
+        if (!queue.add(op, args, reply)) reply(Result.failure(IllegalStateException(tr(R.string.ui_087))))
         pump()
     }
     fun control(target: String, patch: JSONObject, reply: (Result<JSONObject>) -> Unit) {
-        if (!ready) { reply(Result.failure(IllegalStateException("Lampa není připojená."))); return }
-        if (!queue.control(target, patch, reply)) reply(Result.failure(IllegalStateException("Fronta změn je plná.")))
+        if (!ready) { reply(Result.failure(IllegalStateException(tr(R.string.ui_086)))); return }
+        if (!queue.control(target, patch, reply)) reply(Result.failure(IllegalStateException(tr(R.string.ui_088))))
         pump()
     }
     /** RSSI shares the same GATT lane as commands; stale callbacks die with the connection. */
@@ -265,7 +265,7 @@ class BleClient(private val context: Context) {
             rssiPending = gatt?.readRemoteRssi() == true
             if (rssiPending) handler.postDelayed(rssiTimeout, 6000)
             else { lastRssi = null; onSignal?.invoke(null) }
-        } catch (_: SecurityException) { fail("Povol Bluetooth v nastavení aplikace.") }
+        } catch (_: SecurityException) { fail(tr(R.string.ui_023)) }
     }
     private fun pump() {
         if (current != null || rssiPending || pumping || gatt == null || (phase != "ready" && phase != "info")) return
@@ -281,16 +281,16 @@ class BleClient(private val context: Context) {
                 frames = Wire.frames(JSONObject().put("v", 1).put("id", sequence).put("op", job.op).put("args", job.args).toString(), mtu)
             } catch (e: Exception) { job.reply(Result.failure(e)); pump(); return@postDelayed }
             current = job; earlyReply = null; writeIndex = 0; lastSend = SystemClock.elapsedRealtime()
-            arm(15000, "Odpověď vypršela. Příkaz mohl proběhnout; po připojení načti stav a neopakuj ho naslepo.")
-            try { writeFrame(gatt!!) } catch (e: Exception) { fail(e.message ?: "Chyba přenosu.") }
+            arm(15000, tr(R.string.ui_089))
+            try { writeFrame(gatt!!) } catch (e: Exception) { fail(e.message ?: tr(R.string.ui_090)) }
         }, maxOf(0, 110-(SystemClock.elapsedRealtime()-lastSend)))
     }
     private fun writeFrame(g: BluetoothGatt) {
-        val characteristic = rx ?: error("Chybí ovládací kanál.")
+        val characteristic = rx ?: error(tr(R.string.ui_074))
         val bytes = frames[writeIndex]
         val ok = if (Build.VERSION.SDK_INT >= 33) g.writeCharacteristic(characteristic, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
             else { characteristic.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT; characteristic.value = bytes; g.writeCharacteristic(characteristic) }
-        require(ok) { "Bluetooth je zaneprázdněné. Spojení bylo ukončeno bez opakování příkazu." }
+        require(ok) { tr(R.string.ui_091) }
     }
     private fun complete(response: JSONObject) {
         val job = current ?: return
@@ -300,7 +300,7 @@ class BleClient(private val context: Context) {
         pump()
     }
     private fun fail(reason: String) = disconnect(reason)
-    fun disconnect(reason: String = "Odpojeno") = resetLink(reason, keepGatt = false)
+    fun disconnect(reason: String = tr(R.string.ui_524)) = resetLink(reason, keepGatt = false)
     private fun resetLink(reason: String, keepGatt: Boolean) {
         val wasReady = ready
         rssiPending = false; handler.removeCallbacks(rssiTimeout); lastRssi = null; rssiAt = 0L
@@ -318,19 +318,19 @@ class BleClient(private val context: Context) {
     fun forgetSaved() { disconnect(); prefs.edit().clear().apply() }
     fun close() { closed = true; onStatus = null; onReady = null; onChanged = null; onSignal = null; disconnect(); onLink = null; context.unregisterReceiver(bondReceiver) }
     private fun friendly(error: String): String = when (error) {
-        "invalid_timer" -> "Zadej platnou délku časovače, nejvýše 24 hodin."
-        "timer_requires_bulb" -> "Vyber alespoň jednu Zigbee žárovku. Displej má vlastní uspávání."
-        "coordinator_update_required" -> "Aktualizuj C6 na firmware 2.7.1 nebo novější."
-        "arrival_requires_bulb" -> "Noční časovač vyžaduje jednu konkrétní Zigbee žárovku."
-        "arrival_storage_failed" -> "Nepodařilo se bezpečně uložit časovač v lampě."
-        "coordinator_offline" -> "Zigbee deska neodpovídá. Zkontroluj napájení a UART."
-        "coordinator_rejected_or_timeout" -> "Zigbee deska příkaz nepotvrdila. Zkontroluj stav světla."
-        "update_busy" -> "Probíhá aktualizace. Počkej na dokončení."
-        "unknown_light", "unknown_group", "unknown_scene" -> "Tato položka už v lampě neexistuje. Obnov seznam."
-        "invalid_name" -> "Název musí mít 1–32 bajtů UTF-8."
-        "empty_group", "empty_scene" -> "Vyber alespoň jedno světlo."
-        "invalid_scene" -> "Zkontroluj barvy, délku přechodu a výběr světel."
-        "group_limit", "scene_limit" -> "Dosažen limit osmi položek."
-        else -> "Lampa příkaz odmítla: $error"
+        "invalid_timer" -> tr(R.string.ui_092)
+        "timer_requires_bulb" -> tr(R.string.ui_093)
+        "coordinator_update_required" -> tr(R.string.ui_094)
+        "arrival_requires_bulb" -> tr(R.string.ui_095)
+        "arrival_storage_failed" -> tr(R.string.ui_096)
+        "coordinator_offline" -> tr(R.string.ui_097)
+        "coordinator_rejected_or_timeout" -> tr(R.string.ui_098)
+        "update_busy" -> tr(R.string.ui_099)
+        "unknown_light", "unknown_group", "unknown_scene" -> tr(R.string.ui_100)
+        "invalid_name" -> tr(R.string.ui_101)
+        "empty_group", "empty_scene" -> tr(R.string.ui_102)
+        "invalid_scene" -> tr(R.string.ui_103)
+        "group_limit", "scene_limit" -> tr(R.string.ui_104)
+        else -> tr(R.string.ui_105, error)
     }
 }

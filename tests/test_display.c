@@ -57,7 +57,19 @@ int main(int argc,char **argv)
     app.config.status_brightness=40;app.ap_active=true;
     strcpy(app.runtime_alias,"Z-lamp");strcpy(app.hostname,"z-lamp");
     strcpy(app.runtime_ssid,"HueLamp-DEMO");strcpy(app.runtime_password,"demo-pass-123");
+    strcpy(app.display_language,"cs");
     snapshot(argv[1],"default");
+    const unsigned char *accent=(const unsigned char *)"ČěŽůá";
+    const unsigned char *at=accent;
+    assert(ascii_char(&at)==130);assert(ascii_char(&at)==137);
+    assert(ascii_char(&at)==156);assert(ascii_char(&at)==153);assert(ascii_char(&at)==129);assert(!*at);
+    assert(glyph_row(130,0)!=glyph_row('C',0));
+    for(unsigned language=0;language<3;language++) {
+        strcpy(app.display_language,language==1?"en":"cs");
+        assert(!strcmp(screen_text("česky","English"),language==1?"English":"česky"));
+        snapshot(argv[1],language==1?"english":"czech");
+        assert(!strcmp(app.runtime_alias,"Z-lamp"));
+    }
     memset(app.runtime_alias,'W',32);memset(app.hostname,'w',32);
     memset(app.runtime_ssid,'W',32);memset(app.runtime_password,'W',63);
     for (int i=0;i<MAX_LIGHTS;i++) app.lights[i].known=true;

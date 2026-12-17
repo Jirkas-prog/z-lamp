@@ -10,9 +10,9 @@ data class ArrivalSchedule(val evening: Int = 21 * 60, val night: Int = 23 * 60,
     private val quietDuration = (morning - evening + 1440) % 1440
     init {
         require(listOf(evening, night, morning).all { it in 0..1439 } && dimDuration in 1..1438 && quietDuration > dimDuration) {
-            "Časy musí jít v pořadí večer → noc → ráno během jednoho dne."
+            tr(R.string.ui_016)
         }
-        require(dayPercent in 1..100 && nightPercent in 1..dayPercent) { "Noční jas musí být 1 % až denní jas." }
+        require(dayPercent in 1..100 && nightPercent in 1..dayPercent) { tr(R.string.ui_017) }
     }
     data class Plan(val phase: String, val percent: Int) {
         val level get() = (percent * 254.0 / 100).roundToInt().coerceIn(1, 254)
@@ -28,9 +28,9 @@ data class ArrivalSchedule(val evening: Int = 21 * 60, val night: Int = 23 * 60,
     }
     companion object {
         fun parse(text: String): Int {
-            require(Regex("\\d{1,2}:\\d{2}").matches(text.trim())) { "Čas zadej jako HH:mm, například 21:00." }
+            require(Regex("\\d{1,2}:\\d{2}").matches(text.trim())) { tr(R.string.ui_018) }
             val parts = text.trim().split(':').map { it.toInt() }
-            require(parts[0] in 0..23 && parts[1] in 0..59) { "Neplatný čas." }
+            require(parts[0] in 0..23 && parts[1] in 0..59) { tr(R.string.ui_019) }
             return parts[0] * 60 + parts[1]
         }
         fun format(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)

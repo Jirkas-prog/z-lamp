@@ -1,11 +1,17 @@
-z-lamp/preview.jpg — Rozhraní s ukázkovými daty.
-https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/z-lamp.webp
+Current previews
 
-z-lamp/icon.png — ESP32 symbol from https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/esp.svg
+z-lamp/preview-2.11.0.jpg and docs/previews/web-*-2.11.0.webp:
+Actual gateway website rendered by tests/test_web.cjs in Chromium against a fictional local API. All light names, addresses, groups and scenes are synthetic. No real device or account was captured.
 
-z-lamp/icon.png — Z-Lamp mark from android/app/src/main/res/drawable/ic_lamp.xml in this repository.
+z-lamp-android/preview-1.7.0.jpg and docs/previews/android-*-1.7.0.webp:
+Actual MainActivity rendered with Robolectric native graphics and the application's offline DemoLamp. Phone/tablet renders cover English and Czech. The Store preview places two phone captures side by side; it is not an illustration or a physical-device photograph.
 
-z-lamp-android/preview.jpg — Ilustrační náhled.
-https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/lamp-android.webp
+New exports contain no EXIF, XMP, IPTC or comment metadata. Artwork and screenshots are from this project's own interface; no third-party app screenshot was copied. No additional image licence is granted here; see the repository's source terms.
 
-z-lamp-android/icon.png — Z-Lamp mark from android/app/src/main/res/drawable/ic_lamp.xml in this repository.
+Existing icons and archived previews
+
+z-lamp/icon.png combines the ESP32 symbol from https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/esp.svg with the Z-Lamp mark from android/app/src/main/res/drawable/ic_lamp.xml.
+z-lamp-android/icon.png is the same Z-Lamp mark. The adaptive Android launcher preserves this mark.
+
+The older z-lamp/preview.jpg and docs/previews/z-lamp.webp came from https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/z-lamp.webp (sample interface).
+The older z-lamp-android/preview.jpg and docs/previews/lamp-android.webp came from https://github.com/Jirkas-prog/Jirkas-prog/blob/main/assets/lamp-android.webp (illustration). Current cards use the versioned renders above.

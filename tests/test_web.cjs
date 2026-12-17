@@ -26,6 +26,7 @@ let stateFailures=1,rejectNextUpdate=false;
   const browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{channel:'msedge'})});
   try {
     const page=await browser.newPage({viewport:{width:1280,height:1050}});
+    page.setDefaultTimeout(15000);
     page.on('pageerror',e=>errors.push(e.message));
     const save=async name=>Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/settings')&&r.request().method()==='POST'),page.getByRole('button',{name,exact:true}).click()]);
     await page.route('http://lamp.test/**',async route=>{
@@ -82,7 +83,7 @@ let stateFailures=1,rejectNextUpdate=false;
         }
         return route.fulfill({json:op==='state'?state:op==='settings'&&!body?settings:op==='scenes'&&!body?sceneData:{ok:true}});
       }
-      const file={'/':'index.html','/app.js':'app.js','/style.css':'style.css'}[url.pathname];
+      const file={'/':'index.html','/app.js':'app.js','/i18n.js':'i18n.js','/style.css':'style.css'}[url.pathname];
       if(!file)return route.fulfill({status:404,body:''});
       return route.fulfill({body:fs.readFileSync(path.join(root,'gateway/main/web',file)),contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html',headers:{'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"}});
     });
@@ -322,6 +323,36 @@ let stateFailures=1,rejectNextUpdate=false;
     await page.locator('#ble-panel').screenshot({path:path.join(root,'.cache/web-ble-pairing-mobile.png')});
     assert(!commands.some(c=>c.op==='ble' && ('pair' in c.body || 'pairRssi' in c.body)));
     assert.equal(state.apActive,false,'Pairing must not enable the hotspot');
+    const savedNames=lights.map(l=>l.name),savedGroups=state.groups.map(g=>g.name),savedScenes=sceneData.scenes.map(s=>s.name);
+    for (const language of ['en','cs','en']) {
+      await page.locator('#web-language').selectOption(language);
+      await page.waitForFunction(lang=>document.documentElement.lang===lang && !document.getElementById('workspace').inert,language);
+      assert.equal(await page.locator('[data-tab="lights"]').innerText(),language==='en'?'Lights':'Světla');
+      await page.reload();await page.waitForFunction(()=>!document.getElementById('workspace').inert);
+      assert.equal(await page.locator('html').getAttribute('lang'),language);
+      assert.deepEqual(lights.map(l=>l.name),savedNames);assert.deepEqual(state.groups.map(g=>g.name),savedGroups);assert.deepEqual(sceneData.scenes.map(s=>s.name),savedScenes);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }
+    await page.locator('[data-tab="settings"]').click();
+    await page.locator('#displayLanguage').selectOption('en');
+    await save('Save display');assert.equal(settings.displayLanguage,'en');
+    await page.reload();await page.locator('[data-tab="settings"]').click();
+    await page.waitForFunction(()=>document.getElementById('displayLanguage').value==='en');
+    await page.locator('#web-language').selectOption('cs');
+    await page.waitForFunction(()=>document.documentElement.lang==='cs');
+    state.alias='Z-lamp';state.hostname='z-lamp';state.joinSeconds=0;
+    lights[0].name='Čtecí lampa';
+    state.timers=[{id:lights[0].id,seconds:0}];
+    for (const language of ['cs','en']) {
+      await page.goto('http://lamp.test/?language='+language);
+      await page.waitForFunction(()=>!document.getElementById('workspace').inert);
+      assert((await page.locator('#timer-list').textContent()).includes(await page.evaluate(()=>ZLampLanguage.text('w413'))));
+      await page.locator('#target').selectOption(lights[0].id);
+      await page.setViewportSize({width:1280,height:1280});
+      await page.screenshot({path:path.join(root,'.cache/web-'+language+'-2.11.0.png')});
+      await page.setViewportSize({width:360,height:800});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    }
     assert.deepEqual(errors,[]);console.log('Browser checks passed: BLE always-available pairing help without window or RSSI controls, custom IR steps/scope and persistence, both OTA targets, wrong board/server rejection, URL/cancel, scenes/phases, wake/power presets, device settings/removal, touch wheel, alias, unauthenticated access, Wi-Fi and mobile layout.');
-  }finally{await browser.close();}
+  }finally{for(const context of browser.contexts())await context.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

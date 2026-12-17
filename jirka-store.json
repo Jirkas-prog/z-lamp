@@ -5,25 +5,29 @@
       "id": "z-lamp",
       "name": "Z-Lamp",
       "category": "esp32",
-      "description": "Koordinátor Zigbee světel, brána Wi-Fi/BLE a klient pro Android. Verze koordinátoru je 2.7.1, brány Wi-Fi/BLE 2.10.4.",
+      "description": "Lokální ovládání Zigbee světel. Koordinátor XIAO ESP32-C6 2.7.1 a brána T-Display Wi-Fi/BLE 2.11.0; web a displej mají uloženou volbu češtiny/angličtiny. Zdrojové kódy a návod sestavení, bez automatické instalace firmwaru.",
       "version": "2.7.1",
       "kind": "link",
       "repository": "https://github.com/Jirkas-prog/z-lamp",
-      "installUrl": "https://github.com/Jirkas-prog/z-lamp#sestaven%C3%AD-a-nastaven%C3%AD",
+      "installUrl": "https://github.com/Jirkas-prog/z-lamp#build-and-configure",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp/preview-2.11.0.jpg",
+      "nameEn": "Z-Lamp",
+      "descriptionEn": "Local Zigbee lighting control. XIAO ESP32-C6 coordinator 2.7.1 and T-Display Wi-Fi/BLE gateway 2.11.0; the web and display each save a Czech/English preference. Source code and build instructions, without automatic firmware installation."
     },
     {
       "id": "z-lamp-android",
       "name": "Z-Lamp pro Android",
       "category": "android",
-      "description": "Mobilní ovládání Zigbee světel přes bránu Z-Lamp. Zdrojový kód klienta v Kotlinu pro Android 8 a novější. Hotové APK není součástí projektu.",
-      "version": "1.6.1",
+      "description": "Ovládání brány Z-Lamp přes Bluetooth LE, světla, scény, časovače a automatický příchod. Android 8 a novější; uložená volba češtiny/angličtiny. Zdrojový kód v Kotlinu a návod sestavení, bez veřejného kanálu hotových APK.",
+      "version": "1.7.0",
       "kind": "link",
       "repository": "https://github.com/Jirkas-prog/z-lamp",
       "installUrl": "https://github.com/Jirkas-prog/z-lamp/tree/main/android",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp-android/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp-android/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/z-lamp/main/store/z-lamp-android/preview-1.7.0.jpg",
+      "nameEn": "Z-Lamp for Android",
+      "descriptionEn": "Control the Z-Lamp gateway over Bluetooth LE: lights, scenes, timers and automatic arrival. Android 8 or later, with a saved Czech/English preference. Kotlin source and build instructions; no public prebuilt APK update channel."
     }
   ]
 }

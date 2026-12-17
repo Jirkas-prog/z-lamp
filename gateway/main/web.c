@@ -11,6 +11,7 @@
 extern const char index_start[] asm("_binary_index_html_start"),index_end[] asm("_binary_index_html_end");
 extern const char js_start[] asm("_binary_app_js_start"),js_end[] asm("_binary_app_js_end");
 extern const char css_start[] asm("_binary_style_css_start"),css_end[] asm("_binary_style_css_end");
+extern const char language_start[] asm("_binary_i18n_js_start"),language_end[] asm("_binary_i18n_js_end");
 static esp_err_t reply(httpd_req_t *r,const char *status,cJSON *json)
 {
     char *body=cJSON_PrintUnformatted(json); cJSON_Delete(json);
@@ -51,6 +52,7 @@ static esp_err_t assets(httpd_req_t *r)
     const char *start=index_start,*end=index_end,*type="text/html; charset=utf-8";
     if (!strcmp(r->uri,"/app.js")) { start=js_start; end=js_end; type="text/javascript; charset=utf-8"; }
     else if (!strcmp(r->uri,"/style.css")) { start=css_start; end=css_end; type="text/css; charset=utf-8"; }
+    else if (!strcmp(r->uri,"/i18n.js")) { start=language_start; end=language_end; type="text/javascript; charset=utf-8"; }
     httpd_resp_set_type(r,type);
     httpd_resp_set_hdr(r,"Cache-Control","no-store"); httpd_resp_set_hdr(r,"X-Content-Type-Options","nosniff");
     httpd_resp_set_hdr(r,"Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
@@ -167,6 +169,7 @@ static esp_err_t settings_get(httpd_req_t *r)
 {
     cJSON *o=cJSON_CreateObject(); app_lock(); settings_t *s=&app.config;
     cJSON_AddStringToObject(o,"alias",app.alias);
+    cJSON_AddStringToObject(o,"displayLanguage",app.display_language);
     cJSON_AddBoolToObject(o,"bootOn",s->boot_on); cJSON_AddNumberToObject(o,"timeout",s->timeout);
     cJSON_AddNumberToObject(o,"statusBrightness",s->status_brightness); cJSON_AddStringToObject(o,"mode",s->lamp_mode?"lamp":"status");
     cJSON_AddBoolToObject(o,"apEnabled",app.options.ap_enabled);
@@ -295,10 +298,14 @@ static const char *scene_set(const cJSON *o)
 }
 static const char *settings_set(const cJSON *o)
 {
-    const char *const allowed[]={"alias","bootOn","timeout","statusBrightness","mode","networks","presetTarget","preset","apSsid","apPassword","irEnabled","irTarget",NULL};
+    const char *const allowed[]={"alias","displayLanguage","bootOn","timeout","statusBrightness","mode","networks","presetTarget","preset","apSsid","apPassword","irEnabled","irTarget",NULL};
     if (!keys(o,allowed)) return "invalid_settings";
     app_lock(); settings_t s=app.config; options_t options=app.options; ir_settings_t ir=app.ir;
     char alias[NAME_LEN]; snprintf(alias,sizeof(alias),"%s",app.alias);
+    char language[3]; snprintf(language,sizeof(language),"%s",app.display_language[0]?app.display_language:"cs");
+    if (!string_copy(o,"displayLanguage",language,sizeof(language)) || (strcmp(language,"cs") && strcmp(language,"en"))) {
+        app_unlock(); return "invalid_settings";
+    }
     if (!string_copy(o,"alias",alias,sizeof(alias)) || !valid_alias(alias)) { app_unlock(); return "invalid_alias"; }
     bool valid=boolean_copy(o,"bootOn",&s.boot_on) && boolean_copy(o,"irEnabled",&ir.enabled)
         && string_copy(o,"irTarget",ir.target,sizeof(ir.target))
@@ -349,6 +356,7 @@ static const char *settings_set(const cJSON *o)
     for (const unsigned char *p=(const unsigned char *)s.ap_password;*p;p++) if (*p>126) valid=false;
     if (valid) {
         app.config=s; app.options=options; app.ir=ir;
+        snprintf(app.display_language,sizeof(app.display_language),"%s",language);
         snprintf(app.alias,sizeof(app.alias),"%s",alias);
         if (ir_changed) app.ir_revision++;
         if (ir_changed || mode) { app.ir_effect=IR_STATIC; app.ir_generation++; app.ir_learn_key=-1; }
@@ -595,12 +603,13 @@ static esp_err_t post(httpd_req_t *r)
 }
 void web_start(void)
 {
-    httpd_config_t config=HTTPD_DEFAULT_CONFIG(); config.stack_size=16384; config.max_uri_handlers=10;
+    httpd_config_t config=HTTPD_DEFAULT_CONFIG(); config.stack_size=16384; config.max_uri_handlers=11;
     config.uri_match_fn=httpd_uri_match_wildcard; config.lru_purge_enable=true;
     config.recv_wait_timeout=3; config.send_wait_timeout=3;
     httpd_handle_t server=NULL; ESP_ERROR_CHECK(httpd_start(&server,&config));
     httpd_uri_t routes[]={
         {.uri="/",.method=HTTP_GET,.handler=assets}, {.uri="/app.js",.method=HTTP_GET,.handler=assets},
+        {.uri="/i18n.js",.method=HTTP_GET,.handler=assets},
         {.uri="/style.css",.method=HTTP_GET,.handler=assets}, {.uri="/api/state",.method=HTTP_GET,.handler=state_get},
         {.uri="/api/settings",.method=HTTP_GET,.handler=settings_get}, {.uri="/api/scenes",.method=HTTP_GET,.handler=scenes_get},
         {.uri="/api/ble",.method=HTTP_GET,.handler=ble_get},

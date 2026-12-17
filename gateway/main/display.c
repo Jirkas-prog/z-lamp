@@ -24,6 +24,7 @@ static bool transfer_complete(esp_lcd_panel_io_handle_t handle,esp_lcd_panel_io_
     BaseType_t wake=pdFALSE; xSemaphoreGiveFromISR(transfer_done,&wake); return wake==pdTRUE;
 }
 #define STRIP_ROWS 8
+static const char *screen_text(const char *cs,const char *en) { return !strcmp(app.display_language,"en")?en:cs; }
 typedef struct { int x,y,w,h,scale;uint16_t color;char label[80]; } draw_command_t;
 static draw_command_t frame[20];
 static unsigned frame_count;
@@ -50,16 +51,29 @@ static unsigned ascii_char(const unsigned char **p)
 {
     unsigned c=*(*p)++; if (c<128) return c;
     unsigned next=**p;
-    // Czech names remain legible on the small ASCII bitmap font.
+    // Return an extended glyph index for Czech letters; user names are unchanged.
     if (c==0xc3 || c==0xc4 || c==0xc5) {
         if (next) (*p)++;
         const unsigned codes[]={0xc381,0xc3a1,0xc48c,0xc48d,0xc48e,0xc48f,0xc389,0xc3a9,0xc49a,0xc49b,
             0xc38d,0xc3ad,0xc587,0xc588,0xc393,0xc3b3,0xc598,0xc599,0xc5a0,0xc5a1,0xc5a4,0xc5a5,
             0xc39a,0xc3ba,0xc5ae,0xc5af,0xc39d,0xc3bd,0xc5bd,0xc5be};
-        const char mapped[]="AaCcDdEeEeIiNnOoRrSsTtUuUuYyZz";
-        for (unsigned i=0;i<sizeof(codes)/sizeof(codes[0]);i++) if (((c<<8)|next)==codes[i]) return mapped[i];
+        for (unsigned i=0;i<sizeof(codes)/sizeof(codes[0]);i++) if (((c<<8)|next)==codes[i]) return 128+i;
     } else while ((**p&0xc0)==0x80) (*p)++;
     return '?';
+}
+// Two accent rows and six body rows keep Czech glyphs inside the 8x8 cell.
+static unsigned glyph_row(unsigned c,unsigned row)
+{
+    if(c<128)return (unsigned char)font8x8_basic[c][row];
+    unsigned index=c-128;
+    const char bases[]="AaCcDdEeEeIiNnOoRrSsTtUuUuYyZz";
+    if(index>=sizeof(bases)-1)return (unsigned char)font8x8_basic['?'][row];
+    bool ring=index==24 || index==25;
+    bool caron=(index>=2 && index<=5) || index==8 || index==9 || index==12 || index==13 || (index>=16 && index<=21) || index>=28;
+    if(row<2)return ring?(row==0?0x0c:0x12):caron?(row==0?0x14:0x08):(row==0?0x10:0x08);
+    // Drop the blank top row and combine the last two body rows if needed.
+    unsigned body=(unsigned char)font8x8_basic[(unsigned)bases[index]][row-1];
+    return row==7?body|(unsigned char)font8x8_basic[(unsigned)bases[index]][7]:body;
 }
 static void text(int x,int y,const char *s,uint16_t color,int scale)
 {
@@ -67,18 +81,22 @@ static void text(int x,int y,const char *s,uint16_t color,int scale)
     if(y+8*scale<=strip_y || y>=strip_y+strip_rows)return;
     const unsigned char *p=(const unsigned char *)s;
     while (*p && x+8*scale<=BOARD_LCD_WIDTH) {
-        unsigned c=ascii_char(&p); if (c<32 || c>126) c='?';
+        unsigned c=ascii_char(&p); if (c<32 || c>157) c='?';
         for (int row=0;row<8;row++) for (int col=0;col<8;col++)
-            if ((unsigned char)font8x8_basic[c][row]&(1u<<col)) fill(x+col*scale,y+row*scale,scale,scale,color);
+            if (glyph_row(c,row)&(1u<<col)) fill(x+col*scale,y+row*scale,scale,scale,color);
         x+=8*scale;
     }
 }
 static int wrapped(int y,const char *prefix,const char *value,uint16_t color)
 {
     char combined[110]; snprintf(combined,sizeof(combined),"%s%s",prefix,value);
-    size_t n=strlen(combined);
-    for (size_t offset=0;offset<n;offset+=29) {
-        char line[30]; snprintf(line,sizeof(line),"%.29s",combined+offset); text(4,y,line,color,1); y+=11;
+    const unsigned char *cursor=(const unsigned char *)combined;
+    while(*cursor) {
+        const unsigned char *begin=cursor;
+        for(unsigned count=0;count<29 && *cursor;count++)ascii_char(&cursor);
+        char line[120]; size_t length=(size_t)(cursor-begin);
+        assert(length<sizeof(line));memcpy(line,begin,length);line[length]=0;
+        text(4,y,line,color,1);y+=11;
     }
     return y;
 }
@@ -94,11 +112,11 @@ static unsigned render(void)
     uint16_t white=rgb565(225,230,241),muted=rgb565(125,142,165),accent=rgb565(117,222,184);
     frame_count=0;
     if(app.ble_help_until>app_now()) {
-        text(4,8,"BLUETOOTH PAROVANI",accent,1);
+        text(4,8,screen_text("BLUETOOTH PÁROVÁNÍ","BLUETOOTH PAIRING"),accent,1);
         text(4,29,app.runtime_alias,white,1);
-        text(4,53,"BEZ PINU",accent,2);
-        text(4,89,"V aplikaci: Parovat",white,1);
-        text(4,111,"Vyber tuto lampu.",muted,1);
+        text(4,53,screen_text("BEZ PINU","NO PIN"),accent,2);
+        text(4,89,screen_text("V aplikaci: Párovat","In the app: Pair"),white,1);
+        text(4,111,screen_text("Vyber tuto lampu.","Select this lamp."),muted,1);
         return app.config.status_brightness*254/100;
     }
     if (app.config.lamp_mode && app_now()>=app.status_until) {
@@ -123,19 +141,19 @@ static unsigned render(void)
             y=wrapped(y,"PW: ",app.runtime_password,white);
             text(4,y,"IP: 192.168.4.1",accent,1); y+=11;
         } else {
-            text(4,y,"HOTSPOT: VYPNUTY",accent,1); y+=11;
+            text(4,y,screen_text("HOTSPOT: VYPNUTÝ","HOTSPOT: OFF"),accent,1); y+=11;
             if (app.sta_connected) {
                 y=wrapped(y,"WIFI: ",app.sta_ssid,white);
                 y=wrapped(y,"IP: ",app.sta_ip,accent);
             } else {
-                text(4,y,app.options.network_count?"HLEDAM ULOZENE WIFI":"ZADNE ULOZENE WIFI",muted,1); y+=11;
-                text(4,y,"AP: PODRZ GPIO35 3s",muted,1); y+=11;
+                text(4,y,app.options.network_count?screen_text("HLEDÁM ULOŽENÉ WIFI","SEARCHING SAVED WIFI"):screen_text("ŽÁDNÉ ULOŽENÉ WIFI","NO SAVED WIFI"),muted,1); y+=11;
+                text(4,y,screen_text("AP: PODRŽ GPIO35 3s","AP: HOLD GPIO35 3s"),muted,1); y+=11;
             }
         }
-        snprintf(line,sizeof(line),"SVITI: %u/%u  NEZNAME: %u",on,total,unknown); text(4,y,line,white,1); y+=11;
+        snprintf(line,sizeof(line),screen_text("SVÍTÍ: %u/%u  NEZNÁMÉ: %u","ON: %u/%u  UNKNOWN: %u"),on,total,unknown); text(4,y,line,white,1); y+=11;
         snprintf(line,sizeof(line),"ZIGBEE: %s CH:%d",link?"OK":"OFFLINE",app.channel); text(4,y,line,link?accent:rgb565(255,150,90),1);
     } else {
-        snprintf(line,sizeof(line),"ZAROVKY %u-%u / %u",(app.page-1)*4+1,app.page*4<total?app.page*4:total,total);
+        snprintf(line,sizeof(line),screen_text("ŽÁROVKY %u-%u / %u","BULBS %u-%u / %u"),(app.page-1)*4+1,app.page*4<total?app.page*4:total,total);
         text(4,5,line,accent,1);
         unsigned index=0;
         for (int i=0;i<MAX_LIGHTS;i++) {
@@ -151,7 +169,7 @@ static unsigned render(void)
             }
             fill(5,y,12,12,rgb565(rgb[0],rgb[1],rgb[2]));
             text(24,y,app_name(l->id),white,1);
-            snprintf(line,sizeof(line),"%s  jas %d%%",fresh?(l->on?"SVITI":"VYPNUTO"):"NEZNAME",l->level*100/254);
+            snprintf(line,sizeof(line),screen_text("%s  jas %d%%","%s  level %d%%"),fresh?(l->on?screen_text("SVÍTÍ","ON"):screen_text("VYPNUTO","OFF")):screen_text("NEZNÁMÉ","UNKNOWN"),l->level*100/254);
             text(24,y+11,line,muted,1);
         }
     }

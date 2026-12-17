@@ -40,7 +40,7 @@ class DemoLamp {
             val summaries = values.drop(offset).take(4).map { item -> JSONObject().put("id", item.getString("id")).put("name", item.getString("name")).also { if (op == "list_lights") it.put("online", item.optBoolean("online")) } }
             return JSONObject().put("items", JSONArray(summaries)).put("next", if (offset+4 < values.size) offset+4 else JSONObject.NULL)
         }
-        if (op in listOf("get_light", "get_group", "get_scene")) return JSONObject((map[args.getString("id")] ?: error("Položka neexistuje.")).toString())
+        if (op in listOf("get_light", "get_group", "get_scene")) return JSONObject((map[args.getString("id")] ?: error(tr(R.string.ui_100))).toString())
         when (op) {
             "get_timers" -> return JSONObject().put("items", JSONArray(timers.map { (id, due) -> JSONObject().put("id", id).put("seconds", ((due-System.currentTimeMillis())/1000).coerceAtLeast(0)) }))
             "timer" -> {
@@ -57,7 +57,7 @@ class DemoLamp {
                 ids.forEach { id -> lights[id]?.let { light -> patch.keys().forEach { light.getJSONObject("wanted").put(it, patch.get(it)) }; light.put("on", light.getJSONObject("wanted").optBoolean("on")); light.put("level", light.getJSONObject("wanted").optInt("level")) } }
             }
             "rename", "device", "startup" -> {
-                val light = lights[args.getString("id")] ?: error("Neznámé světlo.")
+                val light = lights[args.getString("id")] ?: error(tr(R.string.ui_100))
                 val dest = if (op == "startup") light.getJSONObject("startup") else light
                 args.keys().forEach { if (it != "id") dest.put(it, args.get(it)) }
             }
@@ -66,7 +66,7 @@ class DemoLamp {
                 val dest = if (op == "group") groups else scenes; val prefix = if (op == "group") "g" else "s"
                 if (args.optBoolean("delete")) dest.remove(args.getString("id"))
                 else {
-                    val id = args.optString("id").ifEmpty { (1..8).map { "$prefix$it" }.firstOrNull { it !in dest } ?: error("Dosažen limit osmi položek.") }
+                    val id = args.optString("id").ifEmpty { (1..8).map { "$prefix$it" }.firstOrNull { it !in dest } ?: error(tr(R.string.ui_104)) }
                     dest[id] = JSONObject(args.toString()).put("id", id)
                 }
             }

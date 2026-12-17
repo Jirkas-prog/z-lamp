@@ -19,11 +19,11 @@ object CompanionLink {
 
     @TargetApi(31)
     fun enable(context: Context, address: String) {
-        require(supported(context)) { "Systémové připojování vyžaduje Android 12 nebo novější." }
+        require(supported(context)) { tr(R.string.ui_107) }
         val app = context.applicationContext as LampApp
-        require(address == app.client.savedAddress && app.client.isBonded(address)) { "Nejdřív připoj uloženou lampu." }
+        require(address == app.client.savedAddress && app.client.isBonded(address)) { tr(R.string.ui_108) }
         val manager = context.getSystemService(CompanionDeviceManager::class.java)
-        require(address in manager.associations) { "Android zatím propojení neschválil." }
+        require(address in manager.associations) { tr(R.string.ui_109) }
         manager.startObservingDevicePresence(address)
         prefs(context).edit().putString("address", address).putBoolean("enabled", true).apply()
     }
@@ -54,7 +54,7 @@ class LampCompanionService : CompanionDeviceService() {
             if (!CompanionLink.matches(this@LampCompanionService, nearby)) { release(); return }
             val client = app.client
             if (ArrivalService.permitted(this@LampCompanionService) && !client.bluetoothEnabled && (client.ready || client.connecting))
-                client.disconnect("Čekám na zapnutí Bluetooth telefonu.")
+                client.disconnect(tr(R.string.ui_037))
             if (!app.choosingLamp && ArrivalService.permitted(this@LampCompanionService) && client.bluetoothEnabled && client.isBonded(nearby)) {
                 if (client.ready) delay = 5000
                 else if (!client.connecting && !client.scanning && SystemClock.elapsedRealtime() >= retryAt) {
@@ -81,7 +81,7 @@ class LampCompanionService : CompanionDeviceService() {
         nearby = address; app.companionPresent = true
         handler.removeCallbacks(tick); handler.post(tick)
         if (app.arrivalPrefs.getBoolean("enabled", false) && !app.arrivalRunning && ArrivalService.permitted(this)) {
-            try { ArrivalService.start(this) } catch (_: RuntimeException) { app.arrivalStatus = "Otevři aplikaci pro obnovení Příchodu." }
+            try { ArrivalService.start(this) } catch (_: RuntimeException) { app.arrivalStatus = tr(R.string.ui_046) }
         }
     }
     private fun release() {

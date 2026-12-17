@@ -16,7 +16,7 @@ class ColorWheel(context: Context) : View(context) {
     private var colors: Shader? = null
     private var center: Shader? = null
     private var pointer = -1
-    init { minimumHeight = (240*resources.displayMetrics.density).toInt(); isFocusable = true; contentDescription = "Barevné kolo. Pro přesné hodnoty lze použít posuvníky odstínu a sytosti." }
+    init { minimumHeight = (240*resources.displayMetrics.density).toInt(); isFocusable = true; contentDescription = tr(R.string.ui_106) }
     override fun onMeasure(w: Int, h: Int) {
         val width = MeasureSpec.getSize(w)
         setMeasuredDimension(width, minOf(width, (270*resources.displayMetrics.density).toInt()))

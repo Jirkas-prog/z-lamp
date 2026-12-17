@@ -19,7 +19,7 @@ internal fun readTilePower(client: BleClient, target: String, reply: (Result<Boo
     }
     fun read(index: Int = 0, anyOn: Boolean = false, online: Int = 0) {
         if (index == ids.size) {
-            reply(if (online > 0) Result.success(anyOn) else Result.failure(IllegalStateException("Vybraná světla nejsou dostupná."))); return
+            reply(if (online > 0) Result.success(anyOn) else Result.failure(IllegalStateException(tr(R.string.ui_111)))); return
         }
         request("get_light", JSONObject().put("id", ids.elementAt(index))) { light ->
             if (!light.getBoolean("online")) read(index + 1, anyOn, online)
@@ -27,7 +27,7 @@ internal fun readTilePower(client: BleClient, target: String, reply: (Result<Boo
                 val on = when {
                     light.optBoolean("requested") -> light.getJSONObject("wanted").getBoolean("on")
                     light.optBoolean("reported") -> light.getBoolean("on")
-                    else -> error("Čekám na stav žárovky. Zkus to za chvíli.")
+                    else -> error(tr(R.string.ui_112))
                 }
                 read(index + 1, anyOn || on, online + 1)
             }
@@ -51,7 +51,7 @@ internal fun readTilePower(client: BleClient, target: String, reply: (Result<Boo
             read()
         }
         target == "display" || Regex("[0-9a-fA-F]{16}").matches(target) -> { ids.add(target); read() }
-        else -> reply(Result.failure(IllegalArgumentException("Vyber světla v nastavení dlaždice.")))
+        else -> reply(Result.failure(IllegalArgumentException(tr(R.string.ui_113))))
     }
 }
 
@@ -69,8 +69,8 @@ class LightTileService : TileService() {
                 reading = true; nextRead = SystemClock.elapsedRealtime() + 4000
                 readTilePower(app.client, app.tilePrefs.getString("target", "all") ?: "all") { result ->
                     reading = false
-                    if (!app.tileBusy) result.fold({ app.tileOn = it; app.tileStatus = if (it) "Zapnuto" else "Vypnuto" },
-                        { app.tileOn = null; app.tileStatus = it.message ?: "Stav není dostupný" })
+                    if (!app.tileBusy) result.fold({ app.tileOn = it; app.tileStatus = if (it) tr(R.string.ui_542) else tr(R.string.ui_534) },
+                        { app.tileOn = null; app.tileStatus = it.message ?: tr(R.string.ui_114) })
                     if (listening) render()
                 }
             }
@@ -87,13 +87,13 @@ class LightTileService : TileService() {
     }
     private fun render() {
         val tile = qsTile ?: return
-        tile.label = "Z-lamp"; tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_light)
+        tile.label = tr(R.string.ui_121); tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_light)
         val connected = app.client.ready
         val description = when {
-            app.tileBusy -> "Přepínám světla…"
-            !ArrivalService.permitted(this) -> "Povol Bluetooth v aplikaci"
-            app.client.savedAddress.isEmpty() -> "Nejdřív spáruj lampu"
-            !connected -> "Klepni pro připojení"
+            app.tileBusy -> tr(R.string.ui_115)
+            !ArrivalService.permitted(this) -> tr(R.string.ui_526)
+            app.client.savedAddress.isEmpty() -> tr(R.string.ui_116)
+            !connected -> tr(R.string.ui_110)
             else -> app.tileStatus
         }
         tile.state = when {
@@ -111,13 +111,13 @@ class LightTileService : TileService() {
         if (app.tileBusy) return
         // Light control is deliberately available while locked; no activity or unlockAndRun.
         try {
-            require(ArrivalService.permitted(this)) { "Povol Bluetooth v aplikaci Z-lamp." }
-            require(app.client.bluetoothEnabled) { "Zapni Bluetooth telefonu." }
-            require(app.client.savedAddress.isNotEmpty() && app.client.isBonded(app.client.savedAddress)) { "Nejdřív spáruj lampu v aplikaci Z-lamp." }
+            require(ArrivalService.permitted(this)) { tr(R.string.ui_527) }
+            require(app.client.bluetoothEnabled) { tr(R.string.ui_538) }
+            require(app.client.savedAddress.isNotEmpty() && app.client.isBonded(app.client.savedAddress)) { tr(R.string.ui_117) }
             app.tileBusy = true
             startForegroundService(Intent(this, TileControlService::class.java))
         } catch (e: RuntimeException) {
-            app.tileBusy = false; app.tileStatus = e.message ?: "Otevři aplikaci Z-lamp."
+            app.tileBusy = false; app.tileStatus = e.message ?: tr(R.string.ui_118)
             Toast.makeText(this, app.tileStatus, Toast.LENGTH_LONG).show()
         }
         render()
@@ -136,12 +136,12 @@ class TileControlService : Service() {
     private var target = "all"
     private var wake: PowerManager.WakeLock? = null
     private val timeout = Runnable {
-        if (active) { finish(Result.failure(IllegalStateException("Lampa neodpovídá. Příkaz se nebude opakovat."))); client.disconnect() }
+        if (active) { finish(Result.failure(IllegalStateException(tr(R.string.ui_119)))); client.disconnect() }
     }
     private val waitForConnection = object : Runnable {
         override fun run() {
             if (!active || reading) return
-            if (client.connectionAddress != address) { finish(Result.failure(IllegalStateException("Výběr lampy se změnil."))); return }
+            if (client.connectionAddress != address) { finish(Result.failure(IllegalStateException(tr(R.string.ui_007)))); return }
             if (client.ready) {
                 reading = true; app.arrival.manualControl()
                 readTilePower(client, target) { state ->
@@ -163,16 +163,16 @@ class TileControlService : Service() {
         active = true; app.tileBusy = true
         try {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel("tile", "Ovládání z lišty", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+                NotificationChannel("tile", tr(R.string.ui_120), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
             val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java).putExtra("tile", true), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            startForeground(32, Notification.Builder(this, "tile").setSmallIcon(R.drawable.ic_tile_light).setContentTitle("Z-lamp")
-                .setContentText("Přepínám světla…").setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build())
-            require(ArrivalService.permitted(this) && client.bluetoothEnabled) { "Zapni a povol Bluetooth telefonu." }
+            startForeground(32, Notification.Builder(this, "tile").setSmallIcon(R.drawable.ic_tile_light).setContentTitle(tr(R.string.ui_121))
+                .setContentText(tr(R.string.ui_115)).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build())
+            require(ArrivalService.permitted(this) && client.bluetoothEnabled) { tr(R.string.ui_540) }
             address = client.savedAddress
-            require(address.isNotEmpty() && client.isBonded(address)) { "Nejdřív spáruj lampu v aplikaci Z-lamp." }
-            require(!client.scanning && !client.pairing) { "Dokonči nejdřív párování v aplikaci." }
+            require(address.isNotEmpty() && client.isBonded(address)) { tr(R.string.ui_117) }
+            require(!client.scanning && !client.pairing) { tr(R.string.ui_122) }
             target = app.tilePrefs.getString("target", "all") ?: "all"
-            require(!client.connecting || client.connectionAddress == address) { "Probíhá připojování k jiné lampě." }
+            require(!client.connecting || client.connectionAddress == address) { tr(R.string.ui_123) }
             wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Zlamp:Tile").apply { acquire(65000) }
             handler.postDelayed(timeout, 60000)
             if (!client.ready && !client.connecting) { app.tileOwnsConnection = true; client.connect(address, autoConnect = true) }
@@ -183,8 +183,8 @@ class TileControlService : Service() {
     private fun finish(result: Result<Boolean>) {
         if (!active) return
         active = false; app.tileBusy = false; handler.removeCallbacksAndMessages(null)
-        result.fold({ app.tileOn = it; app.tileStatus = if (it) "Zapnuto" else "Vypnuto" }, {
-            app.tileOn = null; app.tileStatus = it.message ?: "Příkaz nepotvrzen"
+        result.fold({ app.tileOn = it; app.tileStatus = if (it) tr(R.string.ui_542) else tr(R.string.ui_534) }, {
+            app.tileOn = null; app.tileStatus = it.message ?: tr(R.string.ui_124)
             Toast.makeText(this, app.tileStatus, Toast.LENGTH_LONG).show()
         })
         if (wake?.isHeld == true) wake?.release()

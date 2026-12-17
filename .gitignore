@@ -1,4 +1,5 @@
 # Private setup and generated output
+.cache/
 .pio/
 .local/
 .venv/

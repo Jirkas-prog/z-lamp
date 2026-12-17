@@ -2,7 +2,7 @@ idf_component_register(SRCS "app.c" "ble.c" "../../common/ble_wire.c" "../../com
     "../../common/lamp_control.c" "../../common/model.c" "../../common/wire.c" "../../common/infrared.c" "../../common/scenes.c"
     INCLUDE_DIRS "." "../../common"
     REQUIRES bt nvs_flash esp_wifi esp_event esp_netif esp_http_server esp_lcd driver esp_timer json app_update esp_http_client mbedtls
-    EMBED_TXTFILES "web/index.html" "web/app.js" "web/style.css")
+    EMBED_TXTFILES "web/index.html" "web/app.js" "web/i18n.js" "web/style.css")
 idf_component_get_property(json_lib json COMPONENT_LIB)
 target_compile_definitions(${json_lib} PRIVATE CJSON_NESTING_LIMIT=16)
 

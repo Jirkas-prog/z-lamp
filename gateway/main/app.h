@@ -82,6 +82,7 @@ typedef struct {
     char sta_ssid[33],wifi_error[80];
     char alias[NAME_LEN],runtime_alias[NAME_LEN],hostname[NAME_LEN]; // Alias has its own NVS key.
     char display_name[NAME_LEN];
+    char display_language[3]; // Separate NVS key; existing configuration blobs stay unchanged.
     char error[80];
 } app_state_t;
 extern app_state_t app;

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(lamp_control_checks C)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
 enable_testing()
 add_executable(lamp_control_test test_control.c ../common/lamp_control.c)
 target_include_directories(lamp_control_test PRIVATE ../common)

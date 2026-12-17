@@ -5,9 +5,19 @@ import android.os.SystemClock
 
 /** One GATT owner shared by the screen and the optional foreground service. */
 class LampApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Language.refresh(this)
+        arrivalStatus = tr(R.string.ui_045)
+        tileStatus = tr(R.string.ui_110)
+    }
+    override fun onConfigurationChanged(config: android.content.res.Configuration) {
+        super.onConfigurationChanged(config)
+        Language.refresh(this)
+    }
     val arrivalPrefs by lazy { getSharedPreferences("arrival", MODE_PRIVATE) }
     val arrival = ArrivalGate()
-    var arrivalStatus = "Příchod je vypnutý."
+    var arrivalStatus = ""
     var arrivalRunning = false
     var uiVisible = false
     var companionPresent = false
@@ -27,7 +37,7 @@ class LampApp : Application() {
     var tileBusy = false
     var tileOwnsConnection = false
     var tileOn: Boolean? = null
-    var tileStatus = "Klepni pro připojení"
+    var tileStatus = ""
     fun releaseTileConnection() {
         if (tileOwnsConnection && !tileBusy && !alarmBusy && !tileListening && !uiVisible && !companionPresent && !arrivalPrefs.getBoolean("enabled", false)) {
             tileOwnsConnection = false; client.disconnect()
