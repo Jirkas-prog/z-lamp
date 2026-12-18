@@ -1,6 +1,6 @@
 # Z-Lamp
 
-[Česky](README.cs.md) · [Android app](android/README.md) · [Project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
+[Android app](android/README.md) · [Project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
 
 A local Zigbee lighting controller: Seeed Studio XIAO ESP32-C6 coordinator, original TTGO/LILYGO T-Display Wi-Fi/BLE gateway and Android client. Control brightness, white temperature, hue, saturation, groups, scenes and timers without a cloud account.
 

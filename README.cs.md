@@ -1,72 +1,74 @@
 # Z-Lamp
 
-[English](README.md) · [Android](android/README.cs.md) · [Katalog projektů](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.cs.md)
+[Android app](android/README.md) · [Project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
 
-Lokální ovladač Zigbee světel: koordinátor Seeed Studio XIAO ESP32-C6, původní TTGO/LILYGO T-Display jako brána Wi-Fi/BLE a klient pro Android. Ovládá jas, teplotu bílé, odstín, sytost, skupiny, scény a časovače bez cloudového účtu.
+A local Zigbee lighting controller: Seeed Studio XIAO ESP32-C6 coordinator, original TTGO/LILYGO T-Display Wi-Fi/BLE gateway and Android client. Control brightness, white temperature, hue, saturation, groups, scenes and timers without a cloud account.
 
-| Součást | Verze | Cíl |
+| Component | Version | Target |
 | --- | --- | --- |
-| Koordinátor Zigbee | **2.7.1** | XIAO ESP32-C6 (`esp32c6`) |
-| Brána Wi-Fi/BLE | **2.11.0** | Původní T-Display, ESP32-D0WD, ST7789 1,14″ (`esp32`) |
-| Android | **1.7.0**, kód 12 | Android 8.0+ (`cz.zlamp`) |
+| Zigbee coordinator | **2.7.1** | XIAO ESP32-C6 (`esp32c6`) |
+| Wi-Fi/BLE gateway | **2.11.0** | Original T-Display, ESP32-D0WD, 1.14-inch ST7789 (`esp32`) |
+| Android | **1.7.0**, code 12 | Android 8.0+ (`cz.zlamp`) |
 
-Koordinátor nemá uživatelské rozhraní. Web, displej brány a Android mají každý vlastní uloženou volbu češtiny/angličtiny. Přepnutí nepřejmenovává světla, skupiny, scény ani sítě Wi-Fi. Profil není určen pro T-Display-S3 s jiným zapojením.
+The coordinator has no user interface. The website, gateway display and Android app each have their own saved Czech/English selection. Language changes never rename lights, groups, scenes or Wi-Fi networks. T-Display-S3 uses different hardware and is not supported by this board profile.
 
-![Web s fiktivními světly](docs/previews/web-cs-2.11.0.webp)
+![Web controls with fictional lights](docs/previews/web-en-2.11.0.webp)
 
-## Připojení a ovládání
+## Connect and control
 
-Web otevřete na IP adrese z displeje. Hotspot používá `http://192.168.4.1`; v běžné Wi-Fi použijte zobrazenou adresu této sítě. Dostupnost `.local` závisí na síti a telefonu, IP je náhradní cesta. Web nemá samostatné heslo: přístup chrání Wi-Fi nebo heslo hotspotu. Nevystavujte jej přímo internetu.
+Open the gateway's displayed IP address. Its hotspot uses `http://192.168.4.1`; on a normal Wi-Fi network use the address on the display. `.local` discovery depends on the network and phone; the IP is the fallback. The website has no separate password: access is controlled by Wi-Fi/hotspot security. Do not expose it directly to the internet.
 
-Podržení GPIO35 na 3 sekundy přepne hotspot. Při vypnutém hotspotu brána opakovaně zkouší uložené sítě podle priority a hotspot sama nezapne. Krátký stisk uspí/probudí displej. GPIO0 ovládá preset světla; podržení na 5 sekund zapne Bluetooth a zobrazí nápovědu párování.
+Hold GPIO35 for 3 seconds to toggle the hotspot. With it off, the gateway keeps trying saved networks in priority order and never enables the hotspot automatically. A short press wakes/sleeps the display. GPIO0 controls the light preset; holding it for 5 seconds enables Bluetooth and shows pairing help.
 
-V Androidu zvolte **Párovat**, vyberte lampu a přijměte případné systémové potvrzení. PIN, otevření párování na webu ani určitá síla signálu nejsou potřeba. Připojit lze jeden telefon současně. Párování Zigbee žárovek je samostatné: otevřete síť z webu/aplikace; dříve připojenou žárovku resetujte podporovaným postupem.
+In Android, choose **Pair**, select the lamp and accept any Android confirmation. No PIN, web pairing window or signal threshold is required. One phone connects at a time. Zigbee bulb pairing is separate: open the network from the website/app and reset a previously owned bulb using its supported procedure.
 
-## Sestavení a nastavení
+<a id="sestavení-a-nastavení"></a>
 
-Použijte **ESP-IDF 5.3.1**. Koordinátor se sestavuje v kořeni, brána v `gateway/`; jde o různé obrazy. Před zapojením zkontrolujte [main/lamp_config.h](main/lamp_config.h) a [gateway/main/board.h](gateway/main/board.h).
+## Build and configure
 
-| T-Display | XIAO ESP32-C6 | Účel |
+Use **ESP-IDF 5.3.1**. Build the coordinator from the repository root and the gateway from `gateway/`; they are different images. Check [main/lamp_config.h](main/lamp_config.h) and [gateway/main/board.h](gateway/main/board.h) before wiring.
+
+| T-Display | XIAO ESP32-C6 | Purpose |
 | --- | --- | --- |
-| GPIO21 TX | D7 / GPIO17 RX | Příkazy UART1 |
-| GPIO22 RX | D6 / GPIO16 TX | Odpovědi UART1 |
-| GND | GND | Společná zem |
+| GPIO21 TX | D7 / GPIO17 RX | UART1 commands |
+| GPIO22 RX | D6 / GPIO16 TX | UART1 responses |
+| GND | GND | Common ground |
 
-Propojení používá **115200 baud, 8N1 a logiku 3,3 V**. Programovací konzole zůstávají volné. Desky vhodně napájejte; nepropojujte vzájemně napájecí výstupy. Volitelný NEC IR přijímač používá GPIO25 data, GPIO26 zem pro malý odběr a GPIO27 napájení přibližně 3,3 V. Musí jít o kompatibilní přijímač s demodulovaným výstupem a malým odběrem; GPIO nejsou obecné napájecí výstupy. Potenciometry nejsou potřeba.
+The link uses **115200 baud, 8N1, 3.3 V logic**, leaving programming consoles available. Power each board appropriately; do not connect conflicting supply outputs. The optional NEC IR receiver uses GPIO25 data, GPIO26 low-current ground and GPIO27 approximately 3.3 V supply. Use a compatible low-current, demodulating receiver; these GPIOs are not general power rails. No potentiometers are required.
 
 ```sh
-# Prostředí ESP-IDF 5.3.1, koordinátor:
+# ESP-IDF 5.3.1 shell, coordinator:
 idf.py set-target esp32c6
 idf.py build
-# Samostatné prostředí ve složce gateway/, brána:
+# Separate shell inside gateway/, gateway:
 idf.py set-target esp32
 idf.py build
 ```
 
-Ve Windows použijte `tools/build.ps1 -Board coordinator` a `tools/build.ps1 -Board gateway`. Vytvářejí oddělené kopie v cestě bez diakritiky a bez výslovného `-Flash` do desek nezapisují. Android popisuje [android/README.cs.md](android/README.cs.md).
+On Windows, `tools/build.ps1 -Board coordinator` and `tools/build.ps1 -Board gateway` build isolated ASCII-path copies. Neither writes hardware unless `-Flash` is explicitly supplied. See [Android build instructions](android/README.md).
 
-## Instalace, aktualizace a obnova
+## Install, update and recover
 
-Repozitář poskytuje **zdrojové kódy**. Obě karty Storu jsou odkazy, nikoli kanály přímé automatické distribuce APK nebo firmwaru. Obrazy je potřeba sestavit; projekt neinzeruje aktualizace hotového APK.
+This repository distributes **source code**. Both Store cards are links, not automatic APK or firmware download channels. Build your own images; no prebuilt APK update channel is advertised.
 
-První instalace a obnova používají USB, vygenerované argumenty zápisu a tabulku oddílů správné desky. Obrazy nezaměňujte. Balíček OTA z ověřeného sestavení připravíte podle `python tools/package_firmware.py --help`. Web aktualizuje bránu přímo a koordinátor přes UART, každou desku zvlášť. Nechte obě napájené. Nedokončený přenos neaktivuje nový obraz; nepotvrzený start může obnovit předchozí oddíl.
+Initial setup and recovery use USB with the correct target's generated flash arguments and partition table. Keep the two boards' images separate. For packaging a verified OTA build, run `python tools/package_firmware.py --help`. The website updates the gateway directly and the coordinator over UART, one at a time. Keep both powered. Incomplete transfers do not activate the new image; an unconfirmed boot can roll back to the previous slot.
 
-Před změnou oddílů nebo opravou poškozené instalace soukromě zazálohujte NVS zařízení a podpisový klíč Androidu. Běžná aktualizace zachovává nastavení; vymazání flash nebo odinstalace Androidu místní nastavení odstraní. Nezačínejte řešení chyby smazáním NVS. Když web nenaběhne, zůstává obnova přes USB. Jde o popis mechanismů, nikoli o potvrzení fyzického testu obnovy této verze.
+Back up device NVS and your Android signing key privately before changing partition layouts or recovering a damaged installation. Normal updates preserve settings; flash erasure or Android uninstallation deletes local settings. Never erase NVS as the first troubleshooting step. USB recovery remains available if the website cannot start. These are recovery mechanisms, not a physical recovery test for this release.
 
-## Ověření
+## Verification
 
 ```sh
 cmake -S tests -B build-tests
 cmake --build build-tests --config Release
 ctest --test-dir build-tests -C Release --output-on-failure
-# S Playwrightem pro testovací prostředí:
+# With Playwright installed for the test environment:
 node tests/test_web.cjs
 ```
 
-[VALIDATION.md](VALIDATION.md) rozlišuje sestavení, simulaci a fyzické testy. Webový test používá fiktivní API a skutečné lampy neoslovuje. Android obsahuje offline ukázku s fiktivními názvy.
+[VALIDATION.md](VALIDATION.md) distinguishes builds, simulation and physical checks. Browser tests use a fictional API and never access a real lamp. Android has an explicit offline demo with fictional names.
 
-## Podmínky a původ součástí
+## Use and source notices
 
-Repozitář neuvádí jednotnou licenci pro další distribuci projektu. Před šířením zdrojů nebo sestavení ověřte příslušná oprávnění. Součásti třetích stran mají vlastní licence; bitmapový font zachovává původní oznámení. Původ náhledů je v [store/NOTICE.txt](store/NOTICE.txt). Přihlašovací údaje, zálohy zařízení ani podpisové klíče do repozitáře nepatří.
+No project-wide redistribution licence is specified in this repository. Check applicable permissions before redistributing source or builds. Third-party components retain their own licences; the bundled bitmap font carries its original notice. Preview provenance is in [store/NOTICE.txt](store/NOTICE.txt). Credentials, device backups and signing keys do not belong in this repository.
 
-[Projekty Jirkas-prog](https://github.com/Jirkas-prog) · [Doplňky Home Assistant](https://github.com/Jirkas-prog/home-assistant-addons)
+[Jirkas-prog projects](https://github.com/Jirkas-prog) · [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons)

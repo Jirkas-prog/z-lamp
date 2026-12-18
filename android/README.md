@@ -1,6 +1,6 @@
 # Z-Lamp for Android
 
-[Česky](README.cs.md) · [Firmware and wiring](../README.md) · [Android projects](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/android.md)
+[Firmware and wiring](../README.md) · [Android projects](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/android.md)
 
 **1.7.0 / versionCode 12** · `cz.zlamp` · Android 8.0+ · Bluetooth LE.
 

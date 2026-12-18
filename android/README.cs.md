@@ -1,60 +1,60 @@
-# Z-Lamp pro Android
+# Z-Lamp for Android
 
-[English](README.md) · [Firmware a zapojení](../README.cs.md) · [Projekty Android](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/android.cs.md)
+[Firmware and wiring](../README.md) · [Android projects](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/android.md)
 
 **1.7.0 / versionCode 12** · `cz.zlamp` · Android 8.0+ · Bluetooth LE.
 
-Aplikace ovládá bránu Z-Lamp přes Bluetooth: jednotlivá světla, jas, teplotu bílé, barevné kolo, skupiny, scény, časovače a nastavení IR ovladače. Nemá účet, reklamy, cloud ani oprávnění přístupu k internetu. Síť a aktualizace firmwaru otevře na webu brány v prohlížeči.
+The app controls the Z-Lamp gateway over Bluetooth: individual lights, brightness, white temperature, colour wheel, groups, scenes, timers and the IR remote's settings. It has no account, ads, cloud service or internet permission. Network settings and firmware updates open the gateway's website in your browser.
 
-![Offline ukázka s fiktivními světly](../docs/previews/android-cs-1.7.0.webp)
+![Offline demo with fictional lights](../docs/previews/android-en-1.7.0.webp)
 
-## Jazyk a první připojení
+## Language and first connection
 
-Při prvním spuštění vyberte **Čeština** nebo **English**. Později volbu změníte v **Nastavení → Aplikace → Jazyk**. Ukládá se v telefonu a používají ji také oznámení, služby a dlaždice. Systémové dialogy oprávnění/párování používají jazyk Androidu. Web a displej brány mají vlastní volbu.
+Choose **Čeština** or **English** at first launch. Change this later in **Settings → Application → Language**. The choice is saved on the phone and also applies to app notifications, services and the Quick Settings tile. Android's own permission/pairing dialogs follow system settings. The gateway website and display keep their own language choices.
 
-Klepněte na **Párovat**, povolte přístup k Bluetooth, vyberte lampu a přijměte případné systémové potvrzení. PIN, určitá vzdálenost ani otevření párování na webu nejsou potřeba. Brána obsluhuje jeden telefon současně a pamatuje si čtyři. Při smazání párování jen na jedné straně odstraňte starý záznam v Bluetooth telefonu a spárujte znovu.
+Tap **Pair**, allow the requested Bluetooth access, select the lamp and accept any Android confirmation. No PIN, distance limit or web pairing window is needed. The gateway accepts one connected phone at a time and remembers up to four phones. If pairing was removed on only one side, remove the obsolete phone Bluetooth entry and pair again.
 
-Offline ukázka umožňuje prohlédnout rozhraní bez hardwaru. Fiktivní názvy v ukázce jsou v obou jazycích stejné: představují uživatelská data.
+Use the offline demo to explore the interface without hardware. Demo names deliberately remain the same in both languages: they represent user data, not translated labels.
 
-## Volitelné funkce na pozadí
+## Optional background features
 
-- **Systémové připojování:** od Androidu 12 schválíte doprovodné zařízení; Android může aplikaci probudit při návratu uložené lampy. Samotné připojení nerozsvěcí.
-- **Automatický příchod:** měří signál k bráně a při dosažení prahu jednou za spojení rozsvítí. Potvrzení lze nastavit na **0 a více celých sekund**. Nula reaguje na první vyhovující měření, vyšší hodnota vyžaduje silný signál po celou dobu. Samostatná minimální doba odpojení omezuje opakování po krátkém výpadku. Odchod nezhasíná.
-- **Večer a noc:** používá místní čas telefonu při příchodu. Večer jas klesá logaritmicky, v noci může svítit jedna tlumená žárovka s časovačem. Nejde o nepřetržité stmívání již rozsvícených světel.
-- **Hodiny Samsung:** po povolení přístupu k oznámením rozpoznává skutečné zvonění v nastaveném rozmezí a rozsvítí vybraná světla zvoleným jasem. Odložení neprodlužuje svícení. Text oznámení se neukládá. Začněte krátkým zkušebním budíkem; chování se může lišit podle telefonu a verze Hodin.
-- **Dlaždice horní lišty:** přepíná vybraná světla bez otevření aplikace. Nevyžaduje odemčení, dostupnost lišty však řídí také telefon. Po restartu telefon jednou odemkněte. Podržením dlaždice otevřete nastavení.
+- **System reconnection:** on Android 12+, approve a companion-device association so Android can wake the app when the saved lamp returns. Reconnection itself does not switch lights on.
+- **Automatic arrival:** measures signal to the gateway. A signal at/above the threshold turns lights on once per connection. Confirmation accepts **0 or more whole seconds**; 0 acts on the first qualifying sample. Longer confirmation requires a continuously strong signal. The separate minimum-disconnect setting avoids repeating after brief dropouts. Leaving does not turn lights off.
+- **Evening and night:** uses the phone's local time on arrival. Evening brightness fades logarithmically; night can use one dim bulb with an off timer. It does not dim lights already on continuously.
+- **Samsung Clock:** opt-in notification access detects actual alarm ringing within the configured hours and switches selected lights on at the chosen brightness. Snoozing does not extend the light. Notification text is not stored. Start with a short test alarm; phone/Clock versions can affect notification behaviour.
+- **Quick Settings tile:** toggles selected lights without opening the app. It does not request an unlock, but lock-screen availability is also controlled by the phone. Unlock once after reboot. Hold the tile to configure it.
 
-Pro Příchod povolte oznámení a pro funkce na pozadí nastavte baterii na Bez omezení. Vynucené ukončení Androidem je přeruší do dalšího otevření aplikace. Nelze zaručit nepřerušený provoz při všech úsporných opatřeních výrobců telefonů.
+Allow notifications for Arrival and set battery usage to Unrestricted when using background features. Android Force stop suspends them until the app is opened again. The app cannot guarantee uninterrupted operation under every phone manufacturer's power-management policy.
 
-## Časovače a data
+## Timers and data
 
-Časovače vypnutí běží v bráně i po odpojení aplikace/webu. Samostatný časovač zachovává změny jasu/barvy, ruční vypnutí jej zruší. Noční příchodový časovač ruční ovládání dané žárovky zruší. Čekající vypnutí se po restartu brány provede po obnovení spojení se žárovkou.
+Off timers run in the gateway after the app/browser disconnects. Explicit off timers preserve brightness/colour changes; manual off cancels them. A night-arrival timer is cancelled by manual control of that bulb. Pending off operations resume after the gateway restarts and the bulb reconnects.
 
-Nastavení žárovek, skupin a scén je v lampě. Jazyk, oblíbené barvy a automatizace jsou v telefonu, párovací klíče spravují Android a brána. Přepnutí jazyka je nemění. Odinstalace smaže místní data aplikace, neodpáruje Zigbee žárovky. Záloha Androidu je vypnutá.
+Bulb/group/scene settings live in the lamp. Language, favourites and automation preferences live on the phone; Bluetooth bonds are maintained by Android and the gateway. App language changes preserve all of these. Uninstalling removes app-local settings; it does not unpair Zigbee bulbs. Android backup is disabled.
 
-Oprávnění zahrnují Bluetooth/blízká zařízení, oprávnění polohy pro BLE hledání na Androidu 8–11 a volitelná oznámení, služby na pozadí a doprovodné zařízení. Souřadnice se nesbírají. Přístup k oznámením je volitelný a používá se jen pro zvolenou integraci Hodin Samsung.
+Permissions are limited to Bluetooth/nearby-device access, legacy Location permission for BLE scans on Android 8–11, optional notifications and background/companion operation. Location coordinates are not collected. Notification-listener access is optional and used only for the selected Samsung Clock integration.
 
-## Sestavení a instalace
+## Build and install
 
-Jde o **distribuci zdrojů**. Karta Storu otevírá tento návod; neexistuje ověřený veřejný kanál aktualizací APK.
+This is a **source distribution**. The Store card opens these instructions; there is no verified public APK update feed.
 
-Použijte **JDK 17**, přiložený wrapper **Gradle 8.9**, Android SDK **platform 35** a **build-tools 35.0.0**. Místně nastavte `ANDROID_HOME` a `JAVA_HOME`:
+Use **JDK 17**, the included **Gradle 8.9** wrapper, Android SDK **platform 35** and **build-tools 35.0.0**. Set `ANDROID_HOME` and `JAVA_HOME` locally, then:
 
 ```sh
 cd android
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
-Ve Windows lze použít `gradlew.bat` nebo `tools/build_android.ps1 -Sdk <sdk> -Jdk <jdk> -Gradle <gradle.bat>`. PowerShell skript používá oddělenou cestu bez diakritiky a výstupy kopíruje do ignorované složky `build/android/`. Cesty SDK, výstupy a podpisové údaje necommitujte.
+Windows can use `gradlew.bat` or `tools/build_android.ps1 -Sdk <sdk> -Jdk <jdk> -Gradle <gradle.bat>`. The PowerShell helper stages source into an isolated ASCII path and copies outputs to ignored `build/android/`. Do not commit SDK paths, build outputs or signing material.
 
-Aktualizace stávající instalace vyžaduje **původní podpisový klíč**. Soukromě nastavte `ZLAMP_KEYSTORE` a `ZLAMP_STORE_PASSWORD` (alias `zlamp`) nebo použijte `tools/build_android.ps1 -Release -SigningDirectory <soukromá-složka>`. Skript vyžaduje existující klíč. `-NewSigningKey` použijte jen pro záměrně novou identitu instalace. Klíč soukromě zálohujte; nový klíč nenahradí původní při aktualizaci bez odinstalace.
+Release builds need the **original signing key** to update an existing installation. Supply `ZLAMP_KEYSTORE` and `ZLAMP_STORE_PASSWORD` privately (alias `zlamp`), or use `tools/build_android.ps1 -Release -SigningDirectory <private-directory>`. The helper requires an existing key; `-NewSigningKey` is only for a deliberately new installation identity. Keep a private backup. A new key cannot update an old signed installation without uninstalling it.
 
-Ověřené APK nainstalujte systémovým instalátorem nebo `adb install -r <apk>` na vlastní testovací zařízení. Před distribucí ověřte `aapt dump badging`, `apksigner verify --verbose --print-certs`, shodu podpisového certifikátu s minulým APK a vyšší versionCode. Soukromé klíče nezveřejňujte.
+Install your verified APK using Android's package installer or `adb install -r <apk>` on your own test device. Before distribution, inspect `aapt dump badging` and `apksigner verify --verbose --print-certs`, compare the signing certificate with the previous APK and require a higher versionCode. Do not publish private signing keys.
 
-## Testování a obnova
+## Testing and recovery
 
-Simulační testy pokrývají výběr jazyka, formátování prostředků, offline ukázku, chyby/oprávnění, podmínky startu služeb a ikony. Firmware a web popisuje [VALIDATION.md](../VALIDATION.md). Simulace není testem fyzického telefonu a rádia.
+Unit/UI simulation tests cover language selection, resource formatting, offline demo, permission/error messages, service startup conditions and launcher resources. Firmware/web checks are described in [VALIDATION.md](../VALIDATION.md). Simulation is not a physical phone/radio test.
 
-Pokud aktualizace nejde nainstalovat, před odinstalací ověřte ID balíčku, certifikát a versionCode. Kompatibilní novější sestavení zachová data. Odinstalace je cesta pro záměrnou změnu podpisové identity a odstraní místní nastavení i oblíbené barvy. Zapomenutý výběr lampy lze obnovit párováním; data žárovek zůstávají v bráně.
+If an update cannot install, check package ID, signing certificate and versionCode before uninstalling. Reinstalling a compatible newer build preserves app data. Uninstalling is the recovery route for an intentionally different signing identity and deletes local preferences/favourites. Forgotten lamp selection can be restored by pairing again; bulb data remains in the gateway.
 
-Podmínky zdrojů a oznámení součástí jsou v [hlavním návodu](../README.cs.md#podmínky-a-původ-součástí).
+For source terms and component notices, see the [project README](../README.md#use-and-source-notices).
